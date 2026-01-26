@@ -1,5 +1,7 @@
 package com.Learningsite.learningsite.entity;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -22,4 +24,16 @@ public class UserEntity {
 
     // Role stored as string: USER / ADMIN
     private String role;
+    
+    
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
+
+
+
 }

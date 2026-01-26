@@ -27,8 +27,8 @@ public class AuthController {
 
         String token = authService.signup(dto);
 
-        // Fetch newly created user (to get actual role)
-        UserEntity user = repo.findByEmail(dto.getEmail()).get();
+        UserEntity user = repo.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found after signup"));
 
         return ResponseEntity.ok(new AuthResponse(token, user.getRole()));
     }
@@ -39,8 +39,8 @@ public class AuthController {
 
         String token = authService.login(dto);
 
-        // Fetch role from DB
-        UserEntity user = repo.findByEmail(dto.getEmail()).get();
+        UserEntity user = repo.findByEmail(dto.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         return ResponseEntity.ok(new AuthResponse(token, user.getRole()));
     }

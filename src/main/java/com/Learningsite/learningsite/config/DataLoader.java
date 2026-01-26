@@ -26,12 +26,12 @@ public class DataLoader implements CommandLineRunner {
             UserEntity admin = new UserEntity();
             admin.setName("Director");
             admin.setEmail("director123@gmail.com");
-            admin.setPassword(passwordEncoder.encode("director123"));
+            admin.setPassword(passwordEncoder.encode("directortest123"));
             admin.setRole("ADMIN");
 
             userRepository.save(admin);
 
-            System.out.println("✔ Default admin created: director123@gmail.com / director123");
+            System.out.println("✔ Default admin created: director123@gmail.com/directortest123");
         } else {
             System.out.println("✔ Admin already exists. Skipping creation.");
         }

@@ -17,27 +17,24 @@ public class JwtUtil {
     @Value("${jwt.expiration-ms}")
     private long expirationMs;
 
-    // Generate signing key
+    // ------------------- SIGNING KEY -------------------
     private Key getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    // Generate JWT token
-    public String generateToken(String email) {
-        try {
-            return Jwts.builder()
-                    .setSubject(email)
-                    .setIssuedAt(new Date())
-                    .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
-                    .signWith(getSigningKey(), SignatureAlgorithm.HS256)
-                    .compact();
 
-        } catch (Exception e) {
-            throw new RuntimeException("Error generating JWT token", e);
-        }
+    // ------------------- GENERATE TOKEN -------------------
+    public String generateToken(String email) {
+        return Jwts.builder()
+                .setSubject(email) // EMAIL stored here
+                .setIssuedAt(new Date())
+                .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .compact();
     }
 
-    // Extract email (subject) from JWT token
+
+    // ------------------- EXTRACT EMAIL -------------------
     public String extractEmail(String token) {
         try {
             Claims claims = Jwts.parserBuilder()
@@ -46,8 +43,7 @@ public class JwtUtil {
                     .parseClaimsJws(token)
                     .getBody();
 
-            return claims.getSubject();
-
+            return claims.getSubject(); // email
         } catch (ExpiredJwtException ex) {
             throw new RuntimeException("JWT expired");
         } catch (JwtException ex) {
@@ -55,18 +51,24 @@ public class JwtUtil {
         }
     }
 
-    // Validate token
+
+    // ------------------- VALIDATE TOKEN -------------------
     public boolean validate(String token) {
         try {
             Jwts.parserBuilder()
                     .setSigningKey(getSigningKey())
                     .build()
                     .parseClaimsJws(token);
-
             return true;
-
         } catch (JwtException ex) {
             return false;
         }
+    }
+
+
+    // ------------------- extractUsername -------------------
+    // SAME AS extractEmail (Spring Security calls this)
+    public String extractUsername(String token) {
+        return extractEmail(token);
     }
 }

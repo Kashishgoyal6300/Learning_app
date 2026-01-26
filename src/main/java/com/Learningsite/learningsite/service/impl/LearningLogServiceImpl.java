@@ -12,7 +12,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.Comparator;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,14 +43,22 @@ public class LearningLogServiceImpl implements LearningLogService {
         UserEntity user = userRepo.findByEmail(userEmail)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        LocalDate logDate = LocalDate.parse(dto.getDate());
+        LocalDate today = LocalDate.now();
+
+        if (!logDate.equals(today)) {
+            throw new RuntimeException("You can only create logs for TODAY");
+        }
+
         LearningLogEntity log = new LearningLogEntity();
         log.setUser(user);
-        log.setDate(LocalDate.parse(dto.getDate()));
+        log.setDate(logDate);
         log.setTitle(dto.getTitle());
         log.setDescription(dto.getDescription());
         log.setTag(dto.getTag());
 
         logRepo.save(log);
+
         return toDto(log);
     }
 
@@ -77,30 +86,33 @@ public class LearningLogServiceImpl implements LearningLogService {
 
         return logRepo.findByUser(user)
                 .stream()
-                .sorted(Comparator.comparing(LearningLogEntity::getDate).reversed()) // newest first
+                .sorted(Comparator.comparing(LearningLogEntity::getDate).reversed())
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
 
-    // ---------------- UPDATE LOG (7 DAY RULE) ----------------
+    // ---------------- UPDATE LOG ----------------
     @Override
     public LogResponseDto updateLog(Long id, UpdateLogDto dto, String userEmail) {
 
         LearningLogEntity log = logRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Log not found"));
 
-        if (!log.getUser().getEmail().equals(userEmail))
+        if (!log.getUser().getEmail().equals(userEmail)) {
             throw new RuntimeException("You cannot edit this log.");
+        }
 
-        long days = ChronoUnit.DAYS.between(log.getDate(), LocalDate.now());
-        if (days > 7)
-            throw new RuntimeException("This log can no longer be edited (7 day limit).");
+        long daysPassed = ChronoUnit.DAYS.between(log.getDate(), LocalDate.now());
+        if (daysPassed > 7) {
+            throw new RuntimeException("You cannot edit logs older than 7 days.");
+        }
 
         log.setTitle(dto.getTitle());
         log.setDescription(dto.getDescription());
         log.setTag(dto.getTag());
 
         logRepo.save(log);
+
         return toDto(log);
     }
 
@@ -111,8 +123,9 @@ public class LearningLogServiceImpl implements LearningLogService {
         LearningLogEntity log = logRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Log not found"));
 
-        if (!log.getUser().getEmail().equals(userEmail))
+        if (!log.getUser().getEmail().equals(userEmail)) {
             throw new RuntimeException("You cannot delete this log.");
+        }
 
         logRepo.delete(log);
     }
@@ -134,18 +147,17 @@ public class LearningLogServiceImpl implements LearningLogService {
         UserEntity user = userRepo.findByEmail(userEmail)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        String[] parts = month.split("-"); // e.g. "2025-01"
+        String[] parts = month.split("-");
         int year = Integer.parseInt(parts[0]);
-        int monthVal = Integer.parseInt(parts[1]);
+        int monthNum = Integer.parseInt(parts[1]);
 
-        return logRepo.findByUser(user).stream()
-                .filter(log ->
-                        log.getDate().getYear() == year &&
-                        log.getDate().getMonthValue() == monthVal
-                )
+        return logRepo.findByUser(user)
+                .stream()
+                .filter(log -> log.getDate().getYear() == year &&
+                        log.getDate().getMonthValue() == monthNum)
                 .map(log -> log.getDate().toString())
                 .distinct()
                 .sorted()
-                .toList();
+                .collect(Collectors.toList());
     }
 }

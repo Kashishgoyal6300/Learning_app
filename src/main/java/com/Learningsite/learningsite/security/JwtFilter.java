@@ -26,36 +26,43 @@ public class JwtFilter extends OncePerRequestFilter {
                                     FilterChain chain)
             throws ServletException, IOException {
 
-        final String authHeader = request.getHeader("Authorization");
+        String path = request.getServletPath();
 
-        String token = null;
-        String email = null;
-
-        // Get token
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            token = authHeader.substring(7);
-
-            try {
-                email = jwtUtil.extractEmail(token);
-            } catch (Exception e) {
-                // INVALID TOKEN → IGNORE and continue filter chain
-                chain.doFilter(request, response);
-                return;
-            }
+        if (path.startsWith("/api/auth")) {
+            chain.doFilter(request, response);
+            return;
         }
 
-        // Validate and authenticate user
-        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+        String authHeader = request.getHeader("Authorization");
 
-            UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            chain.doFilter(request, response);
+            return;
+        }
 
-            if (jwtUtil.validate(token)) {
+        String token = authHeader.substring(7);
+
+        try {
+            String email = jwtUtil.extractEmail(token);
+
+            if (email != null &&
+                SecurityContextHolder.getContext().getAuthentication() == null &&
+                jwtUtil.validate(token)) {
+
+                UserDetails userDetails =
+                        userDetailsService.loadUserByUsername(email);
+
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails, null, userDetails.getAuthorities());
 
                 SecurityContextHolder.getContext().setAuthentication(authToken);
             }
+
+        } catch (Exception e) {
+            // ❗ NEVER crash the app
+            chain.doFilter(request, response);
+            return;
         }
 
         chain.doFilter(request, response);
